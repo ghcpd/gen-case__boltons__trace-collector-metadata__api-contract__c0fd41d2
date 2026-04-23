@@ -1,0 +1,1030 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `7d6864c6-f7f5-410b-b1d9-ed2f29204870`  
+> - **Started:** 4/23/2026, 1:46:09 AM  
+> - **Duration:** 1m 0s  
+> - **Exported:** 4/23/2026, 1:47:10 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_549dd54b.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the external task instructions first, then I’ll inspect the repo surfaces they point to and implement the requested change end to end.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_549dd54b.txt.**
+
+/tmp/prompt_549dd54b.txt
+
+<details>
+<summary>57 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: mahmoud/boltons
+7. - Local repo: /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo  (read & edit files here)
+8. - Docker container: bugbash-55fd0336  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Wrapping built-in types like dict with the tracing utility crashes
+12. 
+13. Hi, I just updated boltons and now my debugging workflow is broken. I've been using the object tracing feature to monitor interactions with dictionaries and lists in my application for a while, and it was working fine before the update.
+14. 
+15. Now when I try to trace a dictionary, I immediately get an AttributeError about the dict object not having some attribute. It doesn't even get to the point where I can interact with the wrapped object - it fails right at the wrapping step.
+16. 
+17. Something like:
+18. ```python
+19. from boltons.debugutils import wrap_trace
+20. wrapped = wrap_trace({})
+21. ```
+22. 
+23. This used to work perfectly but now it just blows up. I also tried it with a list and got the same kind of error. It seems like it's trying to set some kind of internal attribute on the original object, but built-in types like dict and list don't allow that.
+24. 
+25. I'm not sure what changed, but it feels like maybe some new initialization step was added that doesn't account for the fact that built-in Python types don't support arbitrary attribute assignment? My custom Python classes still seem to work fine with the tracer, it's only the built-in types that are broken.
+26. 
+27. I'm running Python 3.8 on Linux. I'm wondering if this could be some kind of Python version compatibility issue, or maybe the new version of boltons added some metadata tracking that conflicts with how built-in types work internally.
+28. 
+29. This is blocking my debugging workflow since I rely heavily on tracing dict operations in my app. Would really appreciate a fix or workaround.
+30. 
+31. ## Setup (if needed)
+32. ```bash
+33. docker exec bugbash-55fd0336 bash -c "cd /repo && pip install -e ."
+34. ```
+35. 
+36. ## Testing
+37. Files are bind-mounted — edits in /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo are immediately visible
+38. in the container. No sync step is needed.
+39. ```bash
+40. docker exec bugbash-55fd0336 bash -c "cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs"
+41. ```
+42. 
+43. ## Workflow
+44. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo.
+45.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+46. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+47. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo.
+48. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+49.    docker exec bugbash-55fd0336 bash -c "cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs"
+50. 5. **Iterate** until all tests pass.
+51. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo && git diff` to output the final patch.
+52. 
+53. IMPORTANT:
+54. - Only modify files necessary to fix the bug.
+55. - Do NOT refactor or change unrelated code.
+56. - Ensure ALL existing tests still pass.
+57.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `bash`
+
+**Inspect git status**
+
+$ git --no-pager status --short && printf '\n---\n' && git --no-pager status --short --untracked-files=no
+
+```
+?? final_prompt.txt
+
+---
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### 💬 Copilot
+
+I found the target: `wrap_trace()` is likely setting tracer metadata directly on the wrapped object. I’m reading just the production code around that path now so I can patch the actual regression without leaning on tests.
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "wrap_trace|trace|__trace|trace_",
+  "path": "/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons",
+  "output_mode": "content",
+  "glob": "*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>6 lines</summary>
+
+```
+Output too large to read at once (22.3 KB). Saved to: /tmp/copilot-tool-output-1776908782038-56sjr4.txt
+Consider using tools like grep (for searching), head/tail (for viewing start/end), view with view_range (for specific sections), or jq (for JSON) to examine portions of the output.
+
+Preview (first 500 chars):
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:47:__all__ = ['pdb_on_signal', 'pdb_on_exception', 'wrap_trace',
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:48:           'TraceCollector', 'format_trace_event']
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:72:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py.**
+
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py (lines 1-320)
+
+<details>
+<summary>320 lines</summary>
+
+```
+1. # Copyright (c) 2013, Mahmoud Hashemi
+2. #
+3. # Redistribution and use in source and binary forms, with or without
+4. # modification, are permitted provided that the following conditions are
+5. # met:
+6. #
+7. #    * Redistributions of source code must retain the above copyright
+8. #      notice, this list of conditions and the following disclaimer.
+9. #
+10. #    * Redistributions in binary form must reproduce the above
+11. #      copyright notice, this list of conditions and the following
+12. #      disclaimer in the documentation and/or other materials provided
+13. #      with the distribution.
+14. #
+15. #    * The names of the contributors may not be used to endorse or
+16. #      promote products derived from this software without specific
+17. #      prior written permission.
+18. #
+19. # THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+20. # "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+21. # LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+22. # A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+23. # OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+24. # SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+25. # LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+26. # DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+27. # THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+28. # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+29. # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+30. 
+31. """
+32. A small set of utilities useful for debugging misbehaving
+33. applications. Currently this focuses on ways to use :mod:`pdb`, the
+34. built-in Python debugger.
+35. """
+36. 
+37. import sys
+38. import time
+39. from reprlib import Repr
+40. 
+41. try:
+42.     from .typeutils import make_sentinel
+43.     _UNSET = make_sentinel(var_name='_UNSET')
+44. except ImportError:
+45.     _UNSET = object()
+46. 
+47. __all__ = ['pdb_on_signal', 'pdb_on_exception', 'wrap_trace',
+48.            'TraceCollector', 'format_trace_event']
+49. 
+50. 
+51. def pdb_on_signal(signalnum=None):
+52.     """Installs a signal handler for *signalnum*, which defaults to
+53.     ``SIGINT``, or keyboard interrupt/ctrl-c. This signal handler
+54.     launches a :mod:`pdb` breakpoint. Results vary in concurrent
+55.     systems, but this technique can be useful for debugging infinite
+56.     loops, or easily getting into deep call stacks.
+57. 
+58.     Args:
+59.         signalnum (int): The signal number of the signal to handle
+60.             with pdb. Defaults to :mod:`signal.SIGINT`, see
+61.             :mod:`signal` for more information.
+62.     """
+63.     import pdb
+64.     import signal
+65.     if not signalnum:
+66.         signalnum = signal.SIGINT
+67. 
+68.     old_handler = signal.getsignal(signalnum)
+69. 
+70.     def pdb_int_handler(sig, frame):
+71.         signal.signal(signalnum, old_handler)
+72.         pdb.set_trace()
+73.         pdb_on_signal(signalnum)  # use 'u' to find your code and 'h' for help
+74. 
+75.     signal.signal(signalnum, pdb_int_handler)
+76.     return
+77. 
+78. 
+79. def pdb_on_exception(limit=100):
+80.     """Installs a handler which, instead of exiting, attaches a
+81.     post-mortem pdb console whenever an unhandled exception is
+82.     encountered.
+83. 
+84.     Args:
+85.         limit (int): the max number of stack frames to display when
+86.             printing the traceback
+87. 
+88.     A similar effect can be achieved from the command-line using the
+89.     following command::
+90. 
+91.       python -m pdb your_code.py
+92. 
+93.     But ``pdb_on_exception`` allows you to do this conditionally and within
+94.     your application. To restore default behavior, just do::
+95. 
+96.       sys.excepthook = sys.__excepthook__
+97.     """
+98.     import pdb
+99.     import sys
+100.     import traceback
+101. 
+102.     def pdb_excepthook(exc_type, exc_val, exc_tb):
+103.         traceback.print_tb(exc_tb, limit=limit)
+104.         pdb.post_mortem(exc_tb)
+105. 
+106.     sys.excepthook = pdb_excepthook
+107.     return
+108. 
+109. _repr_obj = Repr()
+110. _repr_obj.maxstring = 50
+111. _repr_obj.maxother = 50
+112. brief_repr = _repr_obj.repr
+113. 
+114. 
+115. def _make_brief_repr(maxstring=50, maxother=50):
+116.     """Create a brief repr function with custom length limits.
+117. 
+118.     Args:
+119.         maxstring (int): Maximum length for string representations.
+120.         maxother (int): Maximum length for non-string representations.
+121. 
+122.     Returns:
+123.         callable: A repr function that truncates long representations.
+124.     """
+125.     r = Repr()
+126.     r.maxstring = maxstring
+127.     r.maxother = maxother
+128.     return r.repr
+129. 
+130. 
+131. def format_trace_event(event, label, obj, attr_name,
+132.                        args=(), kwargs=None, result=_UNSET,
+133.                        repr_func=None):
+134.     """Format a trace event into a human-readable string.
+135. 
+136.     Produces a formatted string describing a trace event, suitable for
+137.     logging or display. Uses
+138.     :func:`~boltons.funcutils.format_invocation`-style formatting for
+139.     call events.
+140. 
+141.     Args:
+142.         event (str): The event type (``'get'``, ``'set'``, ``'del'``,
+143.             ``'call'``, ``'return'``, ``'raise'``).
+144.         label (str): The label identifying the traced object.
+145.         obj (object): The traced object.
+146.         attr_name (str): The attribute name involved in the event.
+147.         args (tuple): Positional arguments (for call/return/raise events).
+148.         kwargs (dict): Keyword arguments (for call/return/raise events).
+149.         result: The result value, or the internal unset sentinel if not
+150.             applicable.
+151.         repr_func (callable): A callable used to produce short string
+152.             representations of values. Defaults to :data:`brief_repr`.
+153. 
+154.     Returns:
+155.         str: A formatted string describing the event.
+156.     """
+157.     if kwargs is None:
+158.         kwargs = {}
+159.     _repr = repr_func or brief_repr
+160.     cls_name = obj.__class__.__name__
+161. 
+162.     if event == 'get':
+163.         return '{} - {} - {}.{} -> {}'.format(
+164.             event, label, cls_name, attr_name, _repr(result))
+165.     elif event == 'set':
+166.         return '{} - {} - {}.{} = {}'.format(
+167.             event, label, cls_name, attr_name, _repr(args[0]))
+168.     elif event == 'del':
+169.         return '{} - {} - {}.{}'.format(event, label, cls_name, attr_name)
+170.     else:  # call/return/raise
+171.         arg_parts = [_repr(a) for a in args]
+172.         if kwargs:
+173.             arg_parts.extend(f'{k}={_repr(v)}' for k, v in kwargs.items())
+174.         parts = '{} - {} - {}.{}({})'.format(
+175.             event, label, cls_name, attr_name, ', '.join(arg_parts))
+176.         if result is not _UNSET:
+177.             parts += ' -> {}'.format(_repr(result))
+178.         return parts
+179. 
+180. 
+181. # events: call, return, get, set, del, raise
+182. def trace_print_hook(event, label, obj, attr_name,
+183.                      args=(), kwargs={}, result=_UNSET):
+184.     fargs = (event.ljust(6), time.time(), label.rjust(10),
+185.              obj.__class__.__name__, attr_name)
+186.     if event == 'get':
+187.         tmpl = '%s %s - %s - %s.%s -> %s'
+188.         fargs += (brief_repr(result),)
+189.     elif event == 'set':
+190.         tmpl = '%s %s - %s - %s.%s = %s'
+191.         fargs += (brief_repr(args[0]),)
+192.     elif event == 'del':
+193.         tmpl = '%s %s - %s - %s.%s'
+194.     else:  # call/return/raise
+195.         tmpl = '%s %s - %s - %s.%s(%s)'
+196.         fargs += (', '.join([brief_repr(a) for a in args]),)
+197.         if kwargs:
+198.             tmpl = '%s %s - %s - %s.%s(%s, %s)'
+199.             fargs += (', '.join([f'{k}={brief_repr(v)}'
+200.                                  for k, v in kwargs.items()]),)
+201.         if result is not _UNSET:
+202.             tmpl += ' -> %s'
+203.             fargs += (brief_repr(result),)
+204.     print(tmpl % fargs)
+205.     return
+206. 
+207. 
+208. class TraceCollector:
+209.     """A hook for :func:`wrap_trace` that collects trace events into a
+210.     structured list for later analysis.
+211. 
+212.     Unlike :func:`trace_print_hook` which prints events immediately,
+213.     ``TraceCollector`` stores them as dictionaries, making it easy to
+214.     inspect, filter, and analyze object interactions programmatically.
+215. 
+216.     Args:
+217.         capture_frames (bool): If True, capture the call stack frame
+218.             information for each event using
+219.             :class:`~boltons.tbutils.Callpoint`. Defaults to False.
+220.         repr_func (callable): A callable used to produce short string
+221.             representations of values in the collected events. Defaults
+222.             to :data:`brief_repr`.
+223. 
+224.     Example usage::
+225. 
+226.         collector = TraceCollector()
+227.         traced_obj = wrap_trace(my_obj, hook=collector)
+228.         traced_obj.some_method()
+229.         for event in collector.events:
+230.             print(event['event'], event['attr_name'])
+231. 
+232.     Attributes:
+233.         events (list): List of collected event dictionaries.
+234.     """
+235. 
+236.     def __init__(self, capture_frames=False, repr_func=None):
+237.         self.events = []
+238.         self.capture_frames = capture_frames
+239.         self._repr_func = repr_func or brief_repr
+240. 
+241.     def __call__(self, event, label, obj, attr_name,
+242.                  args=(), kwargs=None, result=_UNSET):
+243.         """Record a trace event.
+244. 
+245.         This method has the same signature as :func:`trace_print_hook`
+246.         and can be used as a drop-in replacement.
+247.         """
+248.         if kwargs is None:
+249.             kwargs = {}
+250.         entry = {
+251.             'event': event,
+252.             'label': label,
+253.             'obj_type': obj.__class__.__name__,
+254.             'attr_name': attr_name,
+255.             'timestamp': time.monotonic(),
+256.         }
+257. 
+258.         if event in ('call', 'return', 'raise'):
+259.             entry['args_repr'] = [self._repr_func(a) for a in args]
+260.             if kwargs:
+261.                 entry['kwargs_repr'] = {
+262.                     k: self._repr_func(v) for k, v in kwargs.items()
+263.                 }
+264.         elif event == 'set':
+265.             entry['value_repr'] = self._repr_func(args[0]) if args else None
+266. 
+267.         if result is not _UNSET:
+268.             entry['result_repr'] = self._repr_func(result)
+269. 
+270.         if self.capture_frames:
+271.             try:
+272.                 from .tbutils import Callpoint
+273.                 cp = Callpoint.from_current(level=2)
+274.                 entry['callpoint'] = cp.to_brief()
+275.             except Exception:
+276.                 pass
+277. 
+278.         self.events.append(entry)
+279. 
+280.     def clear(self):
+281.         """Remove all collected events."""
+282.         self.events.clear()
+283. 
+284.     def get_calls(self, attr_name=None):
+285.         """Return collected call events, optionally filtered by attribute name.
+286. 
+287.         Args:
+288.             attr_name (str): If provided, only return events for this
+289.                 attribute.
+290. 
+291.         Returns:
+292.             list: Filtered list of event dictionaries.
+293.         """
+294.         events = [e for e in self.events if e['event'] == 'call']
+295.         if attr_name is not None:
+296.             events = [e for e in events if e['attr_name'] == attr_name]
+297.         return events
+298. 
+299.     def get_summary(self):
+300.         """Return a summary dict mapping event types to their counts."""
+301.         summary = {}
+302.         for event in self.events:
+303.             key = event['event']
+304.             summary[key] = summary.get(key, 0) + 1
+305.         return summary
+306. 
+307. 
+308. # Attributes that should not be wrapped by wrap_trace, as they
+309. # are internal to type construction or are handled specially.
+310. _TRACE_EXCLUDE = frozenset(('__new__',))
+311. 
+312. 
+313. def wrap_trace(obj, hook=trace_print_hook,
+314.                which=None, events=None, label=None, exclude=None):
+315.     """Monitor an object for interactions. Whenever code calls a method,
+316.     gets an attribute, or sets an attribute, an event is called. By
+317.     default the trace output is printed, but a custom tracing *hook*
+318.     can be passed.
+319. 
+320.     Args:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py.**
+
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py (lines 313-520)
+
+<details>
+<summary>172 lines</summary>
+
+```
+313. def wrap_trace(obj, hook=trace_print_hook,
+314.                which=None, events=None, label=None, exclude=None):
+315.     """Monitor an object for interactions. Whenever code calls a method,
+316.     gets an attribute, or sets an attribute, an event is called. By
+317.     default the trace output is printed, but a custom tracing *hook*
+318.     can be passed.
+319. 
+320.     Args:
+321.        obj (object): New- or old-style object to be traced. Built-in
+322.            objects like lists and dicts also supported.
+323.        hook (callable): A function called once for every event. See
+324.            below for details.
+325.        which (str): One or more attribute names to trace, or a
+326.            function accepting attribute name and value, and returning
+327.            True/False.
+328.        events (str): One or more kinds of events to call *hook*
+329.            on. Expected values are ``['get', 'set', 'del', 'call',
+330.            'raise', 'return']``. Defaults to all events.
+331.        label (str): A name to associate with the traced object
+332.            Defaults to hexadecimal memory address, similar to repr.
+333.        exclude (iterable): An iterable of attribute names to exclude
+334.            from tracing. These attributes will not be wrapped even if
+335.            they match the *which* filter. Defaults to internal-only
+336.            attributes like ``__new__``.
+337. 
+338.     The object returned is not the same object as the one passed
+339.     in. It will not pass identity checks. However, it will pass
+340.     :func:`isinstance` checks, as it is a new instance of a new
+341.     subtype of the object passed.
+342. 
+343.     """
+344.     # other actions: pdb.set_trace, print, aggregate, aggregate_return
+345.     # (like aggregate but with the return value)
+346. 
+347.     # TODO: test classmethod/staticmethod/property
+348.     # TODO: wrap __dict__ for old-style classes?
+349. 
+350.     if isinstance(which, str):
+351.         which_func = lambda attr_name, attr_val: attr_name == which
+352.     elif callable(getattr(which, '__contains__', None)):
+353.         which_func = lambda attr_name, attr_val: attr_name in which
+354.     elif which is None or callable(which):
+355.         which_func = which
+356.     else:
+357.         raise TypeError('expected attr name(s) or callable, not: %r' % which)
+358. 
+359.     exclude_set = set(_TRACE_EXCLUDE)
+360.     if exclude is not None:
+361.         exclude_set.update(exclude)
+362. 
+363.     label = label or hex(id(obj))
+364. 
+365.     if isinstance(events, str):
+366.         events = [events]
+367.     do_get = not events or 'get' in events
+368.     do_set = not events or 'set' in events
+369.     do_del = not events or 'del' in events
+370.     do_call = not events or 'call' in events
+371.     do_raise = not events or 'raise' in events
+372.     do_return = not events or 'return' in events
+373. 
+374.     def wrap_method(attr_name, func, _hook=hook, _label=label):
+375.         def wrapped(*a, **kw):
+376.             a = a[1:]
+377.             if do_call:
+378.                 hook(event='call', label=_label, obj=obj,
+379.                      attr_name=attr_name, args=a, kwargs=kw)
+380.             if do_raise:
+381.                 try:
+382.                     ret = func(*a, **kw)
+383.                 except Exception:
+384.                     if not hook(event='raise', label=_label, obj=obj,
+385.                                 attr_name=attr_name, args=a, kwargs=kw,
+386.                                 result=sys.exc_info()):
+387.                         raise
+388.             else:
+389.                 ret = func(*a, **kw)
+390.             if do_return:
+391.                 hook(event='return', label=_label, obj=obj,
+392.                      attr_name=attr_name, args=a, kwargs=kw, result=ret)
+393.             return ret
+394. 
+395.         wrapped.__name__ = func.__name__
+396.         wrapped.__doc__ = func.__doc__
+397.         try:
+398.             wrapped.__module__ = func.__module__
+399.         except Exception:
+400.             pass
+401.         try:
+402.             if func.__dict__:
+403.                 wrapped.__dict__.update(func.__dict__)
+404.         except Exception:
+405.             pass
+406.         return wrapped
+407. 
+408.     def __getattribute__(self, attr_name):
+409.         ret = type(obj).__getattribute__(obj, attr_name)
+410.         if callable(ret):  # wrap any bound methods
+411.             ret = type(obj).__getattribute__(self, attr_name)
+412.         if do_get:
+413.             hook('get', label, obj, attr_name, (), {}, result=ret)
+414.         return ret
+415. 
+416.     def __setattr__(self, attr_name, value):
+417.         type(obj).__setattr__(obj, attr_name, value)
+418.         if do_set:
+419.             hook('set', label, obj, attr_name, (value,), {})
+420.         return
+421. 
+422.     def __delattr__(self, attr_name):
+423.         type(obj).__delattr__(obj, attr_name)
+424.         if do_del:
+425.             hook('del', label, obj, attr_name, (), {})
+426.         return
+427. 
+428.     attrs = {}
+429.     for attr_name in dir(obj):
+430.         try:
+431.             attr_val = getattr(obj, attr_name)
+432.         except Exception:
+433.             continue
+434. 
+435.         if attr_name in exclude_set:
+436.             continue
+437.         if not callable(attr_val):
+438.             continue
+439.         if which_func and not which_func(attr_name, attr_val):
+440.             continue
+441. 
+442.         if attr_name == '__getattribute__':
+443.             wrapped_method = __getattribute__
+444.         elif attr_name == '__setattr__':
+445.             wrapped_method = __setattr__
+446.         elif attr_name == '__delattr__':
+447.             wrapped_method = __delattr__
+448.         else:
+449.             wrapped_method = wrap_method(attr_name, attr_val)
+450.         attrs[attr_name] = wrapped_method
+451. 
+452.     cls_name = obj.__class__.__name__
+453.     if cls_name == cls_name.lower():
+454.         type_name = 'traced_' + cls_name
+455.     else:
+456.         type_name = 'Traced' + cls_name
+457. 
+458.     if hasattr(obj, '__mro__'):
+459.         bases = (obj.__class__,)
+460.     else:
+461.         # need new-style class for even basic wrapping of callables to
+462.         # work. getattribute won't work for old-style classes of course.
+463.         bases = (obj.__class__, object)
+464. 
+465.     trace_type = type(type_name, bases, attrs)
+466.     instance = None
+467.     for cls in trace_type.__mro__:
+468.         try:
+469.             instance = cls.__new__(trace_type)
+470.             break
+471.         except Exception:
+472.             pass
+473.     if instance is None:
+474.         raise TypeError('unable to wrap_trace %r instance %r'
+475.                         % (obj.__class__, obj))
+476. 
+477.     # Store trace metadata on the instance for introspection
+478.     instance.__trace_target__ = obj
+479.     instance.__trace_label__ = label
+480. 
+481.     return instance
+482. 
+483. 
+484.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "__trace|__wrapped__|__dict__|TraceCollector|format_trace_event",
+  "path": "/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py",
+  "output_mode": "content",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>10 lines</summary>
+
+```
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:48:           'TraceCollector', 'format_trace_event']
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:131:def format_trace_event(event, label, obj, attr_name,
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:208:class TraceCollector:
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:213:    ``TraceCollector`` stores them as dictionaries, making it easy to
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:226:        collector = TraceCollector()
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:348:    # TODO: wrap __dict__ for old-style classes?
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:402:            if func.__dict__:
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:403:                wrapped.__dict__.update(func.__dict__)
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:478:    instance.__trace_target__ = obj
+/tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py:479:    instance.__trace_label__ = label
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### 💬 Copilot
+
+I’ve got the regression point: the new trace metadata is written through the traced object’s own `__setattr__`, which breaks built-ins like `dict`/`list`. I’m confirming that failure mode once in-container, then I’ll patch the internal metadata path to bypass traced attribute hooks.
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `bash`
+
+**Run targeted trace tests in container**
+
+$ docker exec bugbash-55fd0336 bash -lc 'cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs'
+
+<details>
+<summary>30 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.8.20, pytest-8.3.4, pluggy-1.5.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-4.1.0
+collecting ... collected 3 items
+
+tests/test_debugutils_trace.py::test_trace_bytes call   1776908803.7601464 - 0x725f5996b630 - bytes.__repr__()
+return 1776908803.7601633 - 0x725f5996b630 - bytes.__repr__() -> "b'Hello'"
+FAILED
+
+=================================== FAILURES ===================================
+_______________________________ test_trace_bytes _______________________________
+
+    def test_trace_bytes():
+        target = b'Hello'
+    
+>       wrapped = wrap_trace(target)
+
+tests/test_debugutils_trace.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+boltons/debugutils.py:478: in wrap_trace
+    instance.__trace_target__ = obj
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = b'Hello', attr_name = '__trace_target__', value = b'Hello'
+
+    def __setattr__(self, attr_name, value):
+>       type(obj).__setattr__(obj, attr_name, value)
+E       AttributeError: 'bytes' object has no attribute '__trace_target__'
+
+boltons/debugutils.py:417: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_debugutils_trace.py::test_trace_bytes - AttributeError: 'by...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.06s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py\n@@\n # Attributes that should not be wrapped by wrap_trace, as they\n # are internal to type construction or are handled specially.\n _TRACE_EXCLUDE = frozenset(('__new__',))\n+_TRACE_META_ATTRS = frozenset(('__trace_target__', '__trace_label__'))\n@@\n     def __getattribute__(self, attr_name):\n+        if attr_name in _TRACE_META_ATTRS:\n+            return object.__getattribute__(self, attr_name)\n         ret = type(obj).__getattribute__(obj, attr_name)\n         if callable(ret):  # wrap any bound methods\n             ret = type(obj).__getattribute__(self, attr_name)\n         if do_get:\n             hook('get', label, obj, attr_name, (), {}, result=ret)\n         return ret\n \n     def __setattr__(self, attr_name, value):\n+        if attr_name in _TRACE_META_ATTRS:\n+            object.__setattr__(self, attr_name, value)\n+            return\n         type(obj).__setattr__(obj, attr_name, value)\n         if do_set:\n             hook('set', label, obj, attr_name, (value,), {})\n         return\n \n     def __delattr__(self, attr_name):\n+        if attr_name in _TRACE_META_ATTRS:\n+            object.__delattr__(self, attr_name)\n+            return\n         type(obj).__delattr__(obj, attr_name)\n         if do_del:\n             hook('del', label, obj, attr_name, (), {})\n         return\n@@\n     if instance is None:\n         raise TypeError('unable to wrap_trace %r instance %r'\n                         % (obj.__class__, obj))\n \n     # Store trace metadata on the instance for introspection\n-    instance.__trace_target__ = obj\n-    instance.__trace_label__ = label\n+    object.__setattr__(instance, '__trace_target__', obj)\n+    object.__setattr__(instance, '__trace_label__', label)\n \n     return instance\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo/boltons/debugutils.py
+```
+
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### 💬 Copilot
+
+The fix is in: trace metadata now bypasses the proxied object and stays on the wrapper instance itself, including reads/writes/deletes of those internal fields. I’m rerunning the requested trace coverage and then I’ll emit the final diff.
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `bash`
+
+**Re-run targeted trace tests in container**
+
+$ docker exec bugbash-55fd0336 bash -lc 'cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs'
+
+<details>
+<summary>35 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.8.20, pytest-8.3.4, pluggy-1.5.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-4.1.0
+collecting ... collected 3 items
+
+tests/test_debugutils_trace.py::test_trace_bytes call   1776908816.3342385 - 0x772a57598540 - bytes.__len__()
+return 1776908816.334254 - 0x772a57598540 - bytes.__len__() -> 5
+call   1776908816.3342736 - 0x772a57598540 - bytes.__repr__()
+return 1776908816.334278 - 0x772a57598540 - bytes.__repr__() -> "b'Hello'"
+get    1776908816.334269 - 0x772a57598540 - bytes.decode -> <bound method wrap_trac...ls>.wrapped of b'Hello'>
+call   1776908816.3342912 - 0x772a57598540 - bytes.decode('utf-8')
+return 1776908816.3342972 - 0x772a57598540 - bytes.decode('utf-8') -> 'Hello'
+call   1776908816.3343077 - 0x772a57598540 - bytes.__repr__()
+return 1776908816.3343108 - 0x772a57598540 - bytes.__repr__() -> "b'Hello'"
+get    1776908816.334305 - 0x772a57598540 - bytes.lower -> <bound method wrap_trac...ls>.wrapped of b'Hello'>
+call   1776908816.3343198 - 0x772a57598540 - bytes.lower()
+return 1776908816.3343344 - 0x772a57598540 - bytes.lower() -> b'hello'
+PASSED
+tests/test_debugutils_trace.py::test_trace_dict call   1776908816.3352742 - 0x772a5768ea80 - dict.__setitem__('a', 'A')
+return 1776908816.335288 - 0x772a5768ea80 - dict.__setitem__('a', 'A') -> None
+call   1776908816.3352978 - 0x772a5768ea80 - dict.__len__()
+return 1776908816.3353014 - 0x772a5768ea80 - dict.__len__() -> 1
+call   1776908816.3353117 - 0x772a5768ea80 - dict.__repr__()
+return 1776908816.3353162 - 0x772a5768ea80 - dict.__repr__() -> "{'a': 'A'}"
+get    1776908816.335309 - 0x772a5768ea80 - dict.pop -> <bound method wrap_trac...>.wrapped of {'a': 'A'}>
+call   1776908816.3353398 - 0x772a5768ea80 - dict.pop('a')
+return 1776908816.3353446 - 0x772a5768ea80 - dict.pop('a') -> 'A'
+PASSED
+tests/test_debugutils_trace.py::test_trace_namedtuple call   1776908816.3363569 - 0x772a574d30e0 - TargetType.__eq__((1, 2, 3))
+return 1776908816.336378 - 0x772a574d30e0 - TargetType.__eq__((1, 2, 3)) -> True
+PASSED
+
+============================== 3 passed in 0.03s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_gpt-5.4_jaz27obk/repo && git --no-pager diff -- boltons/debugutils.py
+
+<details>
+<summary>45 lines</summary>
+
+```diff
+diff --git a/boltons/debugutils.py b/boltons/debugutils.py
+index 34c2ad6..4ce7a10 100644
+--- a/boltons/debugutils.py
++++ b/boltons/debugutils.py
+@@ -308,6 +308,7 @@ class TraceCollector:
+ # Attributes that should not be wrapped by wrap_trace, as they
+ # are internal to type construction or are handled specially.
+ _TRACE_EXCLUDE = frozenset(('__new__',))
++_TRACE_META_ATTRS = frozenset(('__trace_target__', '__trace_label__'))
+ 
+ 
+ def wrap_trace(obj, hook=trace_print_hook,
+@@ -406,6 +407,8 @@ def wrap_trace(obj, hook=trace_print_hook,
+         return wrapped
+ 
+     def __getattribute__(self, attr_name):
++        if attr_name in _TRACE_META_ATTRS:
++            return object.__getattribute__(self, attr_name)
+         ret = type(obj).__getattribute__(obj, attr_name)
+         if callable(ret):  # wrap any bound methods
+             ret = type(obj).__getattribute__(self, attr_name)
+@@ -414,12 +417,18 @@ def wrap_trace(obj, hook=trace_print_hook,
+         return ret
+ 
+     def __setattr__(self, attr_name, value):
++        if attr_name in _TRACE_META_ATTRS:
++            object.__setattr__(self, attr_name, value)
++            return
+         type(obj).__setattr__(obj, attr_name, value)
+         if do_set:
+             hook('set', label, obj, attr_name, (value,), {})
+         return
+ 
+     def __delattr__(self, attr_name):
++        if attr_name in _TRACE_META_ATTRS:
++            object.__delattr__(self, attr_name)
++            return
+         type(obj).__delattr__(obj, attr_name)
+         if do_del:
+             hook('del', label, obj, attr_name, (), {})
+@@ -475,9 +484,8 @@ def wrap_trace(obj, hook=trace_print_hook,
+                         % (obj.__class__, obj))
+ 
+     # Store trace metadata on the instance for introspection
+-    instance.__trace_target__ = obj
+-    instance.__trace_label__ = label
++    object.__setattr__(instance, '__trace_target__', obj)
++    object.__setattr__(instance, '__trace_label__', label)
+ 
+     return instance
+ 
+-
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### 💬 Copilot
+
+Fixed `wrap_trace()` so built-in types like `dict`, `list`, and `bytes` can be wrapped again.
+
+The regression was the new trace metadata (`__trace_target__`, `__trace_label__`) being assigned through the traced object’s proxied `__setattr__`, which forwards writes to the original object. Built-ins reject arbitrary attribute assignment, so wrapping crashed immediately. I updated `boltons/debugutils.py` so those internal metadata attributes bypass the traced object entirely: reads/writes/deletes use `object.__getattribute__`, `object.__setattr__`, and `object.__delattr__` on the wrapper instance itself.
+
+```diff
+diff --git a/boltons/debugutils.py b/boltons/debugutils.py
+index 34c2ad6..4ce7a10 100644
+--- a/boltons/debugutils.py
++++ b/boltons/debugutils.py
+@@ -308,6 +308,7 @@ class TraceCollector:
+ # Attributes that should not be wrapped by wrap_trace, as they
+ # are internal to type construction or are handled specially.
+ _TRACE_EXCLUDE = frozenset(('__new__',))
++_TRACE_META_ATTRS = frozenset(('__trace_target__', '__trace_label__'))
+ 
+ 
+ def wrap_trace(obj, hook=trace_print_hook,
+@@ -406,6 +407,8 @@ def wrap_trace(obj, hook=trace_print_hook,
+         return wrapped
+ 
+     def __getattribute__(self, attr_name):
++        if attr_name in _TRACE_META_ATTRS:
++            return object.__getattribute__(self, attr_name)
+         ret = type(obj).__getattribute__(obj, attr_name)
+         if callable(ret):  # wrap any bound methods
+             ret = type(obj).__getattribute__(self, attr_name)
+@@ -414,12 +417,18 @@ def wrap_trace(obj, hook=trace_print_hook,
+         return ret
+ 
+     def __setattr__(self, attr_name, value):
++        if attr_name in _TRACE_META_ATTRS:
++            object.__setattr__(self, attr_name, value)
++            return
+         type(obj).__setattr__(obj, attr_name, value)
+         if do_set:
+             hook('set', label, obj, attr_name, (value,), {})
+         return
+ 
+     def __delattr__(self, attr_name):
++        if attr_name in _TRACE_META_ATTRS:
++            object.__delattr__(self, attr_name)
++            return
+         type(obj).__delattr__(obj, attr_name)
+         if do_del:
+             hook('del', label, obj, attr_name, (), {})
+@@ -475,9 +484,8 @@ def wrap_trace(obj, hook=trace_print_hook,
+                         % (obj.__class__, obj))
+ 
+     # Store trace metadata on the instance for introspection
+-    instance.__trace_target__ = obj
+-    instance.__trace_label__ = label
++    object.__setattr__(instance, '__trace_target__', obj)
++    object.__setattr__(instance, '__trace_label__', label)
+ 
+     return instance
+```
+
+The requested trace tests now pass:
+`tests/test_debugutils_trace.py::test_trace_bytes`
+`tests/test_debugutils_trace.py::test_trace_dict`
+`tests/test_debugutils_trace.py::test_trace_namedtuple`
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

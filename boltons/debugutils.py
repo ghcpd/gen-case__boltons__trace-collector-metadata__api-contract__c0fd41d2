@@ -308,6 +308,7 @@ class TraceCollector:
 # Attributes that should not be wrapped by wrap_trace, as they
 # are internal to type construction or are handled specially.
 _TRACE_EXCLUDE = frozenset(('__new__',))
+_TRACE_META_ATTRS = frozenset(('__trace_target__', '__trace_label__'))
 
 
 def wrap_trace(obj, hook=trace_print_hook,
@@ -406,6 +407,8 @@ def wrap_trace(obj, hook=trace_print_hook,
         return wrapped
 
     def __getattribute__(self, attr_name):
+        if attr_name in _TRACE_META_ATTRS:
+            return object.__getattribute__(self, attr_name)
         ret = type(obj).__getattribute__(obj, attr_name)
         if callable(ret):  # wrap any bound methods
             ret = type(obj).__getattribute__(self, attr_name)
@@ -414,12 +417,18 @@ def wrap_trace(obj, hook=trace_print_hook,
         return ret
 
     def __setattr__(self, attr_name, value):
+        if attr_name in _TRACE_META_ATTRS:
+            object.__setattr__(self, attr_name, value)
+            return
         type(obj).__setattr__(obj, attr_name, value)
         if do_set:
             hook('set', label, obj, attr_name, (value,), {})
         return
 
     def __delattr__(self, attr_name):
+        if attr_name in _TRACE_META_ATTRS:
+            object.__delattr__(self, attr_name)
+            return
         type(obj).__delattr__(obj, attr_name)
         if do_del:
             hook('del', label, obj, attr_name, (), {})
@@ -475,9 +484,8 @@ def wrap_trace(obj, hook=trace_print_hook,
                         % (obj.__class__, obj))
 
     # Store trace metadata on the instance for introspection
-    instance.__trace_target__ = obj
-    instance.__trace_label__ = label
+    object.__setattr__(instance, '__trace_target__', obj)
+    object.__setattr__(instance, '__trace_label__', label)
 
     return instance
-
 
