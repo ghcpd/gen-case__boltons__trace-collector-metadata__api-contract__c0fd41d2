@@ -474,9 +474,11 @@ def wrap_trace(obj, hook=trace_print_hook,
         raise TypeError('unable to wrap_trace %r instance %r'
                         % (obj.__class__, obj))
 
-    # Store trace metadata on the instance for introspection
-    instance.__trace_target__ = obj
-    instance.__trace_label__ = label
+    # Store trace metadata on the instance for introspection.
+    # Use object.__setattr__ to bypass the custom __setattr__ which
+    # delegates to the original object's type (fails for built-in types).
+    object.__setattr__(instance, '__trace_target__', obj)
+    object.__setattr__(instance, '__trace_label__', label)
 
     return instance
 
