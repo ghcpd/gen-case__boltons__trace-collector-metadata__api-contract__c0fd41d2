@@ -1,0 +1,56 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: mahmoud/boltons
+- Local repo: /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_claude-sonnet-4.6_om9yhozs/repo  (read & edit files here)
+- Docker container: bugbash-50ecf9a5  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Wrapping built-in types like dict with the tracing utility crashes
+
+Hi, I just updated boltons and now my debugging workflow is broken. I've been using the object tracing feature to monitor interactions with dictionaries and lists in my application for a while, and it was working fine before the update.
+
+Now when I try to trace a dictionary, I immediately get an AttributeError about the dict object not having some attribute. It doesn't even get to the point where I can interact with the wrapped object - it fails right at the wrapping step.
+
+Something like:
+```python
+from boltons.debugutils import wrap_trace
+wrapped = wrap_trace({})
+```
+
+This used to work perfectly but now it just blows up. I also tried it with a list and got the same kind of error. It seems like it's trying to set some kind of internal attribute on the original object, but built-in types like dict and list don't allow that.
+
+I'm not sure what changed, but it feels like maybe some new initialization step was added that doesn't account for the fact that built-in Python types don't support arbitrary attribute assignment? My custom Python classes still seem to work fine with the tracer, it's only the built-in types that are broken.
+
+I'm running Python 3.8 on Linux. I'm wondering if this could be some kind of Python version compatibility issue, or maybe the new version of boltons added some metadata tracking that conflicts with how built-in types work internally.
+
+This is blocking my debugging workflow since I rely heavily on tracing dict operations in my app. Would really appreciate a fix or workaround.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-50ecf9a5 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_claude-sonnet-4.6_om9yhozs/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-50ecf9a5 bash -c "cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_claude-sonnet-4.6_om9yhozs/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_claude-sonnet-4.6_om9yhozs/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-50ecf9a5 bash -c "cd /repo && python3 -m pytest tests/test_debugutils_trace.py::test_trace_bytes tests/test_debugutils_trace.py::test_trace_dict tests/test_debugutils_trace.py::test_trace_namedtuple -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__boltons__trace-collector-metadata__api-contract__c0fd41d2_claude-sonnet-4.6_om9yhozs/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
